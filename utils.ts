@@ -47,7 +47,8 @@ export interface ListQuery {
 	pageSize: number;
 	filter: string;
 	order: string;
-	isPTS: boolean;
+	/** true: PTS-only items, false: items already on Live, undefined: both. */
+	isPTS?: boolean;
 	hasSupport: boolean;
 }
 
@@ -65,7 +66,7 @@ export function parseListQuery(
 		pageSize: isInteger(query.page_size) ? Math.min(parseInt(query.page_size!), maxPageSize) : defaultPageSize,
 		filter: query.filter ?? "",
 		order: validSortOrders.includes(query.sort_order ?? "") ? query.sort_order! : validSortOrders[0] ?? "",
-		isPTS: isTrue(query.is_pts),
+		isPTS: isTrue(query.is_pts) ? true : (query.is_pts === "0" || query.is_pts === "false") ? false : undefined,
 		hasSupport: isTrue(query.has_support),
 	};
 }

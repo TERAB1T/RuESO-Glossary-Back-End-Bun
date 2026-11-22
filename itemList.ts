@@ -47,8 +47,8 @@ export function buildItemListQuery({ table, conditions = [], filter, isPTS, hasS
 		params.push(value);
 	}
 
-	if (isPTS === true) {
-		where.push("i.isPTS = 1");
+	if (isPTS !== undefined) {
+		where.push(isPTS ? "i.isPTS = 1" : "i.isPTS = 0");
 	}
 
 	if (hasSupport === true) {
