@@ -17,7 +17,7 @@ type ZoneRow = { kind: string; rings: string };
 type FishRow = Omit<MapFish, "isPts" | "months"> & { isPts: number };
 type FishZonesRow = FishRow & { areas: string };
 type ItemRow = Omit<MapItem, "isPts" | "components"> & { isPts: number };
-type ItemPointRow = { itemId: string; placeFormId: string | null; mapX: number; mapY: number; count: number; inside: number; isPts: number };
+type ItemPointRow = { itemId: string; placeFormId: string | null; mapX: number; mapY: number; count: number; inside: number; isPts: number; chance?: number | null };
 
 export class Markers {
 	#db: Database;
@@ -148,7 +148,7 @@ export class Markers {
 		if (!item) return null;
 
 		return this.#packPoints(this.#db.query<ItemPointRow, [string]>(
-			`SELECT itemId, placeFormId, mapX, mapY, count, inside, isPts FROM ${TABLE_NAME_ITEM_POINTS} WHERE itemId = ?`
+			`SELECT itemId, placeFormId, mapX, mapY, count, inside, isPts, chance FROM ${TABLE_NAME_ITEM_POINTS} WHERE itemId = ?`
 		).all(itemId));
 	}
 
@@ -184,7 +184,7 @@ export class Markers {
 					placeIndex.set(r.placeFormId, p);
 				}
 			}
-			return [r.mapX, r.mapY, i, p, r.count, r.inside, r.isPts];
+			return r.chance == null ? [r.mapX, r.mapY, i, p, r.count, r.inside, r.isPts] : [r.mapX, r.mapY, i, p, r.count, r.inside, r.isPts, r.chance];
 		});
 
 		const itemSummaries = new Map(this.#db.query<MapItemSummary, string[]>(

@@ -161,7 +161,7 @@ export interface MapPlace {
 }
 
 // Compact on purpose: a common item has tens of thousands of points.
-// Point: [mapX, mapY, itemIndex, placeIndex (-1 — wilderness), count, inside (0/1), isPts (0/1)].
+// Point: [mapX, mapY, itemIndex, placeIndex (-1 — wilderness), count, inside (0/1), isPts (0/1), chance (0–1, creatures only)].
 export interface MapItemPoints {
 	items: MapItemSummary[];
 	places: MapPlace[];
