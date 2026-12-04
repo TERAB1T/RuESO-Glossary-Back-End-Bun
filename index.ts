@@ -45,7 +45,8 @@ const campListQuery = (query: Record<string, string | undefined>) =>
 	parseListQuery(query, ATX_PAGE_SIZE, MAX_PAGE_SIZE, F76CAMP_VALID_SORT_ORDERS);
 
 const app = new Elysia()
-	.onError(({ error, set }) => {
+	.onError(({ code, error, set }) => {
+		if (code === "NOT_FOUND") return notFound(set);
 		console.error(error);
 		set.status = 500;
 		return { error: "Internal Server Error" };
@@ -272,7 +273,7 @@ const app = new Elysia()
 	.get("/f76/map/markers/:marker_id/area", async ({ params, set }) => {
 		if (!isHex(params.marker_id)) return notFound(set);
 
-		const result = await new F76MapMarkers().getMarkerArea(params.marker_id);
+		const result = await new F76MapMarkers().getMarkerArea(params.marker_id.toLowerCase());
 		return result ?? notFound(set);
 	})
 
@@ -290,21 +291,21 @@ const app = new Elysia()
 	.get("/f76/map/items/:item_id/points", async ({ params, set }) => {
 		if (!isHex(params.item_id)) return notFound(set);
 
-		const result = await new F76MapMarkers().getItemPoints(params.item_id);
+		const result = await new F76MapMarkers().getItemPoints(params.item_id.toLowerCase());
 		return result ?? notFound(set);
 	})
 
 	.get("/f76/map/fish/:fish_id/zones", async ({ params, set }) => {
 		if (!isHex(params.fish_id)) return notFound(set);
 
-		const result = await new F76MapMarkers().getFishZones(params.fish_id);
+		const result = await new F76MapMarkers().getFishZones(params.fish_id.toLowerCase());
 		return result ?? notFound(set);
 	})
 
 	.get("/f76/map/components/:component_id/points", async ({ params, set }) => {
 		if (!isHex(params.component_id)) return notFound(set);
 
-		const result = await new F76MapMarkers().getComponentPoints(params.component_id);
+		const result = await new F76MapMarkers().getComponentPoints(params.component_id.toLowerCase());
 		return result ?? notFound(set);
 	})
 
