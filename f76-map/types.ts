@@ -75,6 +75,13 @@ export interface MapData {
 	// Resources to look for without the item catalog: junk components and ore veins
 	components: MapComponent[];
 	ores: MapItemSummary[];
+	// Fish that bite in a single month (axolotls), for the "axolotl of the month" toggle
+	monthFish: MapMonthFish[];
+}
+
+export interface MapMonthFish {
+	month: number;
+	formId: string;
 }
 
 export interface MapItemSummary {
@@ -108,6 +115,14 @@ export interface MapFish {
 	nameEn: string;
 	nameRu: string;
 	isPts: boolean;
+	// Months (1–12) it bites in; empty: every month. The game's month starts on the first Tuesday at 12:00 New York time.
+	months: number[];
+}
+
+// Water pieces (zone kinds) where the fish bites in this month
+export interface MapFishMonth {
+	month: number;
+	areas: string[];
 }
 
 export interface MapItemCatalog {
@@ -130,6 +145,8 @@ export interface MapFishZones {
 	fish: MapFish;
 	zones: MapZone[];
 	places: MapFishPlace[];
+	// Only for fish that bite not every month; the Gold Axolotl's water moves with the month
+	months: MapFishMonth[];
 }
 
 // The location's outer cells: where the game counts you as being in it. Empty for markers without a location.

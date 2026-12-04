@@ -1,12 +1,12 @@
 import type { Database } from "bun:sqlite";
 import { getDb } from "../db";
 import {
-	DB_PATH, FISH_ZONES_LAYER, LOCATION_AREAS_LAYER, TABLE_NAME_COMPONENTS, TABLE_NAME_FISH, TABLE_NAME_FISH_PLACES, TABLE_NAME_ITEM_COMPONENTS, TABLE_NAME_ITEM_POINTS, TABLE_NAME_ITEMS, TABLE_NAME_LAYERS,
+	DB_PATH, FISH_ZONES_LAYER, LOCATION_AREAS_LAYER, TABLE_NAME_COMPONENTS, TABLE_NAME_FISH, TABLE_NAME_FISH_MONTHS, TABLE_NAME_FISH_PLACES, TABLE_NAME_ITEM_COMPONENTS, TABLE_NAME_ITEM_POINTS, TABLE_NAME_ITEMS, TABLE_NAME_LAYERS,
 	TABLE_NAME_MARKERS, TABLE_NAME_OBJECTS, TABLE_NAME_PLACES, TABLE_NAME_REGIONS, TABLE_NAME_ZONES
 } from "./constants";
 
 import type {
-	MapComponent, MapData, MapFish, MapFishPlace, MapFishZones, MapItem, MapItemCatalog, MapItemPoints, MapItemSummary, MapLayer, MapLayerContents, MapMarker, MapMarkerArea, MapObject, MapPlace,
+	MapComponent, MapData, MapFish, MapFishMonth, MapFishPlace, MapFishZones, MapItem, MapItemCatalog, MapItemPoints, MapItemSummary, MapLayer, MapLayerContents, MapMarker, MapMarkerArea, MapMonthFish, MapObject, MapPlace,
 	MapRegion
 } from "./types";
 
@@ -14,7 +14,7 @@ type MarkerRow = Omit<MapMarker, "isPts" | "initiallyDisabled"> & { isPts: numbe
 type ObjectRow = Omit<MapObject, "isPts" | "inside"> & { isPts: number; inside: number };
 type LayerRow = Omit<MapLayer, "isPts"> & { isPts: number };
 type ZoneRow = { kind: string; rings: string };
-type FishRow = Omit<MapFish, "isPts"> & { isPts: number };
+type FishRow = Omit<MapFish, "isPts" | "months"> & { isPts: number };
 type FishZonesRow = FishRow & { areas: string };
 type ItemRow = Omit<MapItem, "isPts" | "components"> & { isPts: number };
 type ItemPointRow = { itemId: string; placeFormId: string | null; mapX: number; mapY: number; count: number; inside: number; isPts: number };
@@ -48,7 +48,11 @@ export class Markers {
 			`SELECT id, nameEn, nameRu, count FROM ${TABLE_NAME_ITEMS} WHERE category = 'ore' ORDER BY nameRu`
 		).all();
 
-		return { regions, markers, layers, components, ores };
+		const monthFish = this.#db.query<MapMonthFish, []>(
+			`SELECT MIN(month) AS month, fishFormId AS formId FROM ${TABLE_NAME_FISH_MONTHS} GROUP BY fishFormId HAVING COUNT(*) = 1 ORDER BY month`
+		).all();
+
+		return { regions, markers, layers, components, ores, monthFish };
 	}
 
 	async getLayer(layerId: string): Promise<MapLayerContents | null> {
@@ -90,9 +94,18 @@ export class Markers {
 			`SELECT id, category, nameEn, nameRu, count, isPts FROM ${TABLE_NAME_ITEMS} ORDER BY nameRu`
 		).all().map(i => ({ ...i, isPts: i.isPts === 1, components: itemComponents.get(i.id) ?? [] }));
 
+		const fishMonths = new Map<string, number[]>();
+		for (const row of this.#db.query<{ fishFormId: string; month: number }, []>(
+			`SELECT fishFormId, month FROM ${TABLE_NAME_FISH_MONTHS} ORDER BY fishFormId, month`
+		).all()) {
+			const list = fishMonths.get(row.fishFormId) ?? [];
+			list.push(row.month);
+			fishMonths.set(row.fishFormId, list);
+		}
+
 		const fish = this.#db.query<FishRow, []>(
 			`SELECT formId, nameEn, nameRu, isPts FROM ${TABLE_NAME_FISH} ORDER BY nameRu`
-		).all().map(f => ({ formId: f.formId, nameEn: f.nameEn, nameRu: f.nameRu, isPts: f.isPts === 1 }));
+		).all().map(f => ({ formId: f.formId, nameEn: f.nameEn, nameRu: f.nameRu, isPts: f.isPts === 1, months: fishMonths.get(f.formId) ?? [] }));
 
 		return { components, items, fish };
 	}
@@ -112,8 +125,12 @@ export class Markers {
 			FROM ${TABLE_NAME_FISH_PLACES} fp LEFT JOIN ${TABLE_NAME_PLACES} p ON p.formId = fp.placeFormId
 			WHERE fp.fishFormId = ? ORDER BY fp.rowid`
 		).all(fishId);
+		const months = this.#db.query<{ month: number; areas: string }, [string]>(
+			`SELECT month, areas FROM ${TABLE_NAME_FISH_MONTHS} WHERE fishFormId = ? ORDER BY month`
+		).all(fishId).map((m): MapFishMonth => ({ month: m.month, areas: m.areas ? m.areas.split(",") : [] }));
 
-		return { fish: { formId: row.formId, nameEn: row.nameEn, nameRu: row.nameRu, isPts: row.isPts === 1 }, zones, places };
+		const fish = { formId: row.formId, nameEn: row.nameEn, nameRu: row.nameRu, isPts: row.isPts === 1, months: months.map(m => m.month) };
+		return { fish, zones, places, months };
 	}
 
 	async getMarkerArea(markerId: string): Promise<MapMarkerArea | null> {
