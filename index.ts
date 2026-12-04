@@ -269,6 +269,13 @@ const app = new Elysia()
 		return await new F76MapMarkers().getMapData();
 	})
 
+	.get("/f76/map/markers/:marker_id/area", async ({ params, set }) => {
+		if (!isHex(params.marker_id)) return notFound(set);
+
+		const result = await new F76MapMarkers().getMarkerArea(params.marker_id);
+		return result ?? notFound(set);
+	})
+
 	.get("/f76/map/layers/:layer_id", async ({ params, set }) => {
 		if (!/^[a-z0-9-]{1,64}$/.test(params.layer_id)) return notFound(set);
 

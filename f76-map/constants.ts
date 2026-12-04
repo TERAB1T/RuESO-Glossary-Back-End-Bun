@@ -14,3 +14,5 @@ export const TABLE_NAME_FISH = 'fish';
 export const TABLE_NAME_FISH_PLACES = 'fish_places';
 // Water pieces of the fish (zones.layerId), not a layer of its own: a fish is found by search
 export const FISH_ZONES_LAYER = 'fish';
+// Outer cells of a marker's location (zones.kind = marker formId); shown for the picked marker, no layer
+export const LOCATION_AREAS_LAYER = 'locations';

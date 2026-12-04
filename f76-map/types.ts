@@ -131,6 +131,11 @@ export interface MapFishZones {
 	places: MapFishPlace[];
 }
 
+// The location's outer cells: where the game counts you as being in it. Empty for markers without a location.
+export interface MapMarkerArea {
+	zones: MapZone[];
+}
+
 export interface MapPlace {
 	formId: string;
 	nameEn: string;

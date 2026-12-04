@@ -1,12 +1,12 @@
 import type { Database } from "bun:sqlite";
 import { getDb } from "../db";
 import {
-	DB_PATH, FISH_ZONES_LAYER, TABLE_NAME_COMPONENTS, TABLE_NAME_FISH, TABLE_NAME_FISH_PLACES, TABLE_NAME_ITEM_COMPONENTS, TABLE_NAME_ITEM_POINTS, TABLE_NAME_ITEMS, TABLE_NAME_LAYERS,
+	DB_PATH, FISH_ZONES_LAYER, LOCATION_AREAS_LAYER,TABLE_NAME_COMPONENTS, TABLE_NAME_FISH, TABLE_NAME_FISH_PLACES, TABLE_NAME_ITEM_COMPONENTS, TABLE_NAME_ITEM_POINTS, TABLE_NAME_ITEMS, TABLE_NAME_LAYERS,
 	TABLE_NAME_MARKERS, TABLE_NAME_OBJECTS, TABLE_NAME_PLACES, TABLE_NAME_REGIONS, TABLE_NAME_ZONES
 } from "./constants";
 
 import type {
-	MapComponent, MapData, MapFish, MapFishPlace, MapFishZones, MapItem, MapItemCatalog, MapItemPoints, MapItemSummary, MapLayer, MapLayerContents, MapMarker, MapObject, MapPlace,
+	MapComponent, MapData, MapFish, MapFishPlace, MapFishZones, MapItem, MapItemCatalog, MapItemPoints, MapItemSummary, MapLayer, MapLayerContents, MapMarker, MapMarkerArea, MapObject, MapPlace,
 	MapRegion
 } from "./types";
 
@@ -113,6 +113,16 @@ export class Markers {
 		).all(fishId);
 
 		return { fish: { formId: row.formId, nameEn: row.nameEn, nameRu: row.nameRu, isPts: row.isPts === 1 }, zones, places };
+	}
+
+	async getMarkerArea(markerId: string): Promise<MapMarkerArea | null> {
+		const marker = this.#db.query<{ formId: string }, [string]>(`SELECT formId FROM ${TABLE_NAME_MARKERS} WHERE formId = ?`).get(markerId);
+		if (!marker) return null;
+
+		const zones = this.#db.query<ZoneRow, [string, string]>(
+			`SELECT kind, rings FROM ${TABLE_NAME_ZONES} WHERE layerId = ? AND kind = ? ORDER BY id`
+		).all(LOCATION_AREAS_LAYER, markerId).map(z => ({ kind: z.kind, rings: JSON.parse(z.rings) as number[][] }));
+		return { zones };
 	}
 
 	async getItemPoints(itemId: string): Promise<MapItemPoints | null> {
