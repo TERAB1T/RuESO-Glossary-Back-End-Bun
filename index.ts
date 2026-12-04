@@ -287,6 +287,13 @@ const app = new Elysia()
 		return result ?? notFound(set);
 	})
 
+	.get("/f76/map/fish/:fish_id/zones", async ({ params, set }) => {
+		if (!isHex(params.fish_id)) return notFound(set);
+
+		const result = await new F76MapMarkers().getFishZones(params.fish_id);
+		return result ?? notFound(set);
+	})
+
 	.get("/f76/map/components/:component_id/points", async ({ params, set }) => {
 		if (!isHex(params.component_id)) return notFound(set);
 

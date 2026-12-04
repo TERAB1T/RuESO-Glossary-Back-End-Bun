@@ -1,12 +1,12 @@
 import type { Database } from "bun:sqlite";
 import { getDb } from "../db";
 import {
-	DB_PATH, TABLE_NAME_COMPONENTS, TABLE_NAME_ITEM_COMPONENTS, TABLE_NAME_ITEM_POINTS, TABLE_NAME_ITEMS, TABLE_NAME_LAYERS,
+	DB_PATH, FISH_ZONES_LAYER, TABLE_NAME_COMPONENTS, TABLE_NAME_FISH, TABLE_NAME_FISH_PLACES, TABLE_NAME_ITEM_COMPONENTS, TABLE_NAME_ITEM_POINTS, TABLE_NAME_ITEMS, TABLE_NAME_LAYERS,
 	TABLE_NAME_MARKERS, TABLE_NAME_OBJECTS, TABLE_NAME_PLACES, TABLE_NAME_REGIONS, TABLE_NAME_ZONES
 } from "./constants";
 
 import type {
-	MapComponent, MapData, MapItem, MapItemCatalog, MapItemPoints, MapItemSummary, MapLayer, MapLayerContents, MapMarker, MapObject, MapPlace,
+	MapComponent, MapData, MapFish, MapFishPlace, MapFishZones, MapItem, MapItemCatalog, MapItemPoints, MapItemSummary, MapLayer, MapLayerContents, MapMarker, MapObject, MapPlace,
 	MapRegion
 } from "./types";
 
@@ -14,6 +14,7 @@ type MarkerRow = Omit<MapMarker, "isPts" | "initiallyDisabled"> & { isPts: numbe
 type ObjectRow = Omit<MapObject, "isPts" | "inside"> & { isPts: number; inside: number };
 type LayerRow = Omit<MapLayer, "isPts"> & { isPts: number };
 type ZoneRow = { kind: string; rings: string };
+type FishRow = Omit<MapFish, "isPts"> & { isPts: number; areas: string };
 type ItemRow = Omit<MapItem, "isPts" | "components"> & { isPts: number };
 type ItemPointRow = { itemId: string; placeFormId: string | null; mapX: number; mapY: number; count: number; inside: number; isPts: number };
 
@@ -88,7 +89,30 @@ export class Markers {
 			`SELECT id, category, nameEn, nameRu, count, isPts FROM ${TABLE_NAME_ITEMS} ORDER BY nameRu`
 		).all().map(i => ({ ...i, isPts: i.isPts === 1, components: itemComponents.get(i.id) ?? [] }));
 
-		return { components, items };
+		const fish = this.#db.query<FishRow, []>(
+			`SELECT formId, nameEn, nameRu, isPts FROM ${TABLE_NAME_FISH} ORDER BY nameRu`
+		).all().map(f => ({ formId: f.formId, nameEn: f.nameEn, nameRu: f.nameRu, isPts: f.isPts === 1 }));
+
+		return { components, items, fish };
+	}
+
+	async getFishZones(fishId: string): Promise<MapFishZones | null> {
+		const row = this.#db.query<FishRow, [string]>(
+			`SELECT formId, nameEn, nameRu, isPts, areas FROM ${TABLE_NAME_FISH} WHERE formId = ?`
+		).get(fishId);
+		if (!row) return null;
+
+		const areas = row.areas ? row.areas.split(",") : [];
+		const zones = areas.length === 0 ? [] : this.#db.query<ZoneRow, string[]>(
+			`SELECT kind, rings FROM ${TABLE_NAME_ZONES} WHERE layerId = ? AND kind IN (${areas.map(() => "?").join(",")}) ORDER BY id`
+		).all(FISH_ZONES_LAYER, ...areas).map(z => ({ kind: z.kind, rings: JSON.parse(z.rings) as number[][] }));
+		const places = this.#db.query<MapFishPlace, [string]>(
+			`SELECT fp.placeFormId, p.nameRu AS placeNameRu, fp.mapX, fp.mapY
+			FROM ${TABLE_NAME_FISH_PLACES} fp LEFT JOIN ${TABLE_NAME_PLACES} p ON p.formId = fp.placeFormId
+			WHERE fp.fishFormId = ? ORDER BY fp.rowid`
+		).all(fishId);
+
+		return { fish: { formId: row.formId, nameEn: row.nameEn, nameRu: row.nameRu, isPts: row.isPts === 1 }, zones, places };
 	}
 
 	async getItemPoints(itemId: string): Promise<MapItemPoints | null> {

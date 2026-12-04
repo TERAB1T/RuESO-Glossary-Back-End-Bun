@@ -10,3 +10,7 @@ export const TABLE_NAME_ITEMS = 'items';
 export const TABLE_NAME_ITEM_COMPONENTS = 'item_components';
 export const TABLE_NAME_ITEM_POINTS = 'item_points';
 export const TABLE_NAME_COMPONENTS = 'components';
+export const TABLE_NAME_FISH = 'fish';
+export const TABLE_NAME_FISH_PLACES = 'fish_places';
+// Water pieces of the fish (zones.layerId), not a layer of its own: a fish is found by search
+export const FISH_ZONES_LAYER = 'fish';
