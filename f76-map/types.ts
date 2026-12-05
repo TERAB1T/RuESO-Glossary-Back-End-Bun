@@ -125,10 +125,24 @@ export interface MapFishMonth {
 	areas: string[];
 }
 
+// Item group from in-game challenges ("Pre-war food"); points: /f76/map/groups/:id/points
+export interface MapItemGroup {
+	id: string;
+	nameEn: string;
+	nameRu: string;
+	// Names of the challenges that use the group, searched together with the group name
+	challengesEn: string[];
+	challengesRu: string[];
+	// Point layers whose items also belong to the group (bobbleheads, magazines)
+	layers: string[];
+	count: number;
+}
+
 export interface MapItemCatalog {
 	components: MapComponent[];
 	items: MapItem[];
 	fish: MapFish[];
+	groups: MapItemGroup[];
 }
 
 // Interior where the fish bites; the point is its entrance

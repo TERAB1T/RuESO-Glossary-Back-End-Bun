@@ -1,12 +1,12 @@
 import type { Database } from "bun:sqlite";
 import { getDb } from "../db";
 import {
-	DB_PATH, FISH_ZONES_LAYER, LOCATION_AREAS_LAYER, TABLE_NAME_COMPONENTS, TABLE_NAME_FISH, TABLE_NAME_FISH_MONTHS, TABLE_NAME_FISH_PLACES, TABLE_NAME_ITEM_COMPONENTS, TABLE_NAME_ITEM_POINTS, TABLE_NAME_ITEMS, TABLE_NAME_LAYERS,
+	DB_PATH, FISH_ZONES_LAYER, LOCATION_AREAS_LAYER, TABLE_NAME_COMPONENTS, TABLE_NAME_FISH, TABLE_NAME_FISH_MONTHS, TABLE_NAME_FISH_PLACES, TABLE_NAME_ITEM_COMPONENTS, TABLE_NAME_ITEM_GROUP_ITEMS, TABLE_NAME_ITEM_GROUPS, TABLE_NAME_ITEM_POINTS, TABLE_NAME_ITEMS, TABLE_NAME_LAYERS,
 	TABLE_NAME_MARKERS, TABLE_NAME_OBJECTS, TABLE_NAME_PLACES, TABLE_NAME_REGIONS, TABLE_NAME_ZONES
 } from "./constants";
 
 import type {
-	MapComponent, MapData, MapFish, MapFishMonth, MapFishPlace, MapFishZones, MapItem, MapItemCatalog, MapItemPoints, MapItemSummary, MapLayer, MapLayerContents, MapMarker, MapMarkerArea, MapMonthFish, MapObject, MapPlace,
+	MapComponent, MapData, MapFish, MapFishMonth, MapFishPlace, MapFishZones, MapItem, MapItemCatalog, MapItemGroup, MapItemPoints, MapItemSummary, MapLayer, MapLayerContents, MapMarker, MapMarkerArea, MapMonthFish, MapObject, MapPlace,
 	MapRegion
 } from "./types";
 
@@ -17,6 +17,7 @@ type ZoneRow = { kind: string; rings: string };
 type FishRow = Omit<MapFish, "isPts" | "months"> & { isPts: number };
 type FishZonesRow = FishRow & { areas: string };
 type ItemRow = Omit<MapItem, "isPts" | "components"> & { isPts: number };
+type ItemGroupRow = Omit<MapItemGroup, "challengesEn" | "challengesRu" | "layers"> & { challengesEn: string; challengesRu: string; layerIds: string };
 type ItemPointRow = { itemId: string; placeFormId: string | null; mapX: number; mapY: number; count: number; inside: number; isPts: number; chance?: number | null };
 
 export class Markers {
@@ -107,7 +108,16 @@ export class Markers {
 			`SELECT formId, nameEn, nameRu, isPts FROM ${TABLE_NAME_FISH} ORDER BY nameRu`
 		).all().map(f => ({ formId: f.formId, nameEn: f.nameEn, nameRu: f.nameRu, isPts: f.isPts === 1, months: fishMonths.get(f.formId) ?? [] }));
 
-		return { components, items, fish };
+		const groups = this.#db.query<ItemGroupRow, []>(
+			`SELECT id, nameEn, nameRu, challengesEn, challengesRu, layerIds, count FROM ${TABLE_NAME_ITEM_GROUPS} ORDER BY nameRu`
+		).all().map(g => ({
+			id: g.id, nameEn: g.nameEn, nameRu: g.nameRu, count: g.count,
+			challengesEn: g.challengesEn ? g.challengesEn.split("\n") : [],
+			challengesRu: g.challengesRu ? g.challengesRu.split("\n") : [],
+			layers: g.layerIds ? g.layerIds.split(",") : [],
+		}));
+
+		return { components, items, fish, groups };
 	}
 
 	async getFishZones(fishId: string): Promise<MapFishZones | null> {
@@ -162,6 +172,17 @@ export class Markers {
 			FROM ${TABLE_NAME_ITEM_COMPONENTS} ic JOIN ${TABLE_NAME_ITEM_POINTS} p ON p.itemId = ic.itemId
 			WHERE ic.componentFormId = ?`
 		).all(componentId));
+	}
+
+	async getGroupPoints(groupId: string): Promise<MapItemPoints | null> {
+		const group = this.#db.query<{ id: string }, [string]>(`SELECT id FROM ${TABLE_NAME_ITEM_GROUPS} WHERE id = ?`).get(groupId);
+		if (!group) return null;
+
+		return this.#packPoints(this.#db.query<ItemPointRow, [string]>(
+			`SELECT p.itemId, p.placeFormId, p.mapX, p.mapY, p.count, p.inside, p.isPts
+			FROM ${TABLE_NAME_ITEM_GROUP_ITEMS} gi JOIN ${TABLE_NAME_ITEM_POINTS} p ON p.itemId = gi.itemId
+			WHERE gi.groupId = ?`
+		).all(groupId));
 	}
 
 	#packPoints(rows: ItemPointRow[]): MapItemPoints {

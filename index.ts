@@ -309,6 +309,13 @@ const app = new Elysia()
 		return result ?? notFound(set);
 	})
 
+	.get("/f76/map/groups/:group_id/points", async ({ params, set }) => {
+		if (!/^[a-z0-9-]{1,64}$/.test(params.group_id)) return notFound(set);
+
+		const result = await new F76MapMarkers().getGroupPoints(params.group_id);
+		return result ?? notFound(set);
+	})
+
 	//.listen(8000);
 	.listen(isWindows ? { port: 8000 } : { unix: SOCKET_PATH });
 
