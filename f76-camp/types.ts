@@ -75,6 +75,7 @@ export interface ItemRow extends Item {
 	shopDescriptionRu: string | null;
 	shopIsSet: number;
 	hideRecipeDescription: number;
+	has3d?: number;
 	recipeFormId: string;
 }
 
@@ -340,6 +341,8 @@ export interface WeatherInfo {
 export interface ItemWithRelations extends Item {
 	category: Pick<Category, 'formId' | 'nameEn' | 'nameRu' | 'slug'> | null;
 	subcategory: Pick<Subcategory, 'formId' | 'nameEn' | 'nameRu' | 'slug'> | null;
+	/** the item has a 3D model in the viewer pack (/3d/f76/camp/) */
+	has3d: boolean;
 	camp: boolean;
 	shelter: boolean;
 	workshop: boolean;

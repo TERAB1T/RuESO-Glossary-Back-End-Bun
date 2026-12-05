@@ -110,6 +110,7 @@ export class Items {
 			campOwned: !!item.campOwned,
 			requiresPower: !!item.requiresPower,
 			powerConnectable: !!item.powerConnectable,
+			has3d: !!item.has3d,
 			learnConditions: item.learnConditions ? JSON.parse(item.learnConditions) : null,
 			produces: item.produces ? JSON.parse(item.produces) : null,
 			display: item.display ? JSON.parse(item.display) : null,
