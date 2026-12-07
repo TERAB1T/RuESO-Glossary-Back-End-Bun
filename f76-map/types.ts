@@ -176,8 +176,15 @@ export interface MapPlace {
 
 // Compact on purpose: a common item has tens of thousands of points.
 // Point: [mapX, mapY, itemIndex, placeIndex (-1 — wilderness), count, inside (0/1), isPts (0/1), chance (0–1, creatures only)].
+// An item whose points were asked for: also what its card on the map shows
+export interface MapFoundItem extends MapItemSummary {
+	category: string;
+	// Several when same-named records are merged into one item; a point doesn't tell which of them it is
+	formIds: string[];
+}
+
 export interface MapItemPoints {
-	items: MapItemSummary[];
+	items: MapFoundItem[];
 	places: MapPlace[];
 	points: number[][];
 }

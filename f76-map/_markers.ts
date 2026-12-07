@@ -6,7 +6,7 @@ import {
 } from "./constants";
 
 import type {
-	MapComponent, MapData, MapFish, MapFishMonth, MapFishPlace, MapFishZones, MapItem, MapItemCatalog, MapItemGroup, MapItemPoints, MapItemSummary, MapLayer, MapLayerContents, MapMarker, MapMarkerArea, MapMonthFish, MapObject, MapPlace,
+	MapComponent, MapData, MapFish, MapFishMonth, MapFishPlace, MapFishZones, MapItem, MapFoundItem, MapItemCatalog, MapItemGroup, MapItemPoints, MapItemSummary, MapLayer, MapLayerContents, MapMarker, MapMarkerArea, MapMonthFish, MapObject, MapPlace,
 	MapRegion
 } from "./types";
 
@@ -208,9 +208,9 @@ export class Markers {
 			return r.chance == null ? [r.mapX, r.mapY, i, p, r.count, r.inside, r.isPts] : [r.mapX, r.mapY, i, p, r.count, r.inside, r.isPts, r.chance];
 		});
 
-		const itemSummaries = new Map(this.#db.query<MapItemSummary, string[]>(
-			`SELECT id, nameEn, nameRu, count FROM ${TABLE_NAME_ITEMS} WHERE id IN (${items.map(() => "?").join(",")})`
-		).all(...items).map(i => [i.id, i]));
+		const itemSummaries = new Map(this.#db.query<Omit<MapFoundItem, "formIds"> & { baseFormIds: string }, string[]>(
+			`SELECT id, category, nameEn, nameRu, count, baseFormIds FROM ${TABLE_NAME_ITEMS} WHERE id IN (${items.map(() => "?").join(",")})`
+		).all(...items).map(({ baseFormIds, ...i }): [string, MapFoundItem] => [i.id, { ...i, formIds: baseFormIds.split(",") }]));
 
 		let places: MapPlace[] = [];
 		if (placeIds.length > 0) {
