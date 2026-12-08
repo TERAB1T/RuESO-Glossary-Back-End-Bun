@@ -168,7 +168,7 @@ export class Markers {
 		if (!component) return null;
 
 		return this.#packPoints(this.#db.query<ItemPointRow, [string]>(
-			`SELECT p.itemId, p.placeFormId, p.mapX, p.mapY, p.count, p.inside, p.isPts
+			`SELECT p.itemId, p.placeFormId, p.mapX, p.mapY, p.count, p.inside, p.isPts, p.chance
 			FROM ${TABLE_NAME_ITEM_COMPONENTS} ic JOIN ${TABLE_NAME_ITEM_POINTS} p ON p.itemId = ic.itemId
 			WHERE ic.componentFormId = ?`
 		).all(componentId));
@@ -179,7 +179,7 @@ export class Markers {
 		if (!group) return null;
 
 		return this.#packPoints(this.#db.query<ItemPointRow, [string]>(
-			`SELECT p.itemId, p.placeFormId, p.mapX, p.mapY, p.count, p.inside, p.isPts
+			`SELECT p.itemId, p.placeFormId, p.mapX, p.mapY, p.count, p.inside, p.isPts, p.chance
 			FROM ${TABLE_NAME_ITEM_GROUP_ITEMS} gi JOIN ${TABLE_NAME_ITEM_POINTS} p ON p.itemId = gi.itemId
 			WHERE gi.groupId = ?`
 		).all(groupId));
