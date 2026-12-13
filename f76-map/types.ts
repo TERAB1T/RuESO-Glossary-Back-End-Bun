@@ -136,6 +136,8 @@ export interface MapItemGroup {
 	// Point layers whose items also belong to the group (bobbleheads, magazines)
 	layers: string[];
 	count: number;
+	// Group of creature species (from kill challenges): count is spawn points, not items
+	creatures: boolean;
 }
 
 export interface MapItemCatalog {

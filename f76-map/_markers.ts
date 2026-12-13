@@ -17,7 +17,7 @@ type ZoneRow = { kind: string; rings: string };
 type FishRow = Omit<MapFish, "isPts" | "months"> & { isPts: number };
 type FishZonesRow = FishRow & { areas: string };
 type ItemRow = Omit<MapItem, "isPts" | "components"> & { isPts: number };
-type ItemGroupRow = Omit<MapItemGroup, "challengesEn" | "challengesRu" | "layers"> & { challengesEn: string; challengesRu: string; layerIds: string };
+type ItemGroupRow = Omit<MapItemGroup, "challengesEn" | "challengesRu" | "layers" | "creatures"> & { challengesEn: string; challengesRu: string; layerIds: string; creatures: number };
 type ItemPointRow = { itemId: string; placeFormId: string | null; mapX: number; mapY: number; count: number; inside: number; isPts: number; chance?: number | null };
 
 export class Markers {
@@ -109,9 +109,12 @@ export class Markers {
 		).all().map(f => ({ formId: f.formId, nameEn: f.nameEn, nameRu: f.nameRu, isPts: f.isPts === 1, months: fishMonths.get(f.formId) ?? [] }));
 
 		const groups = this.#db.query<ItemGroupRow, []>(
-			`SELECT id, nameEn, nameRu, challengesEn, challengesRu, layerIds, count FROM ${TABLE_NAME_ITEM_GROUPS} ORDER BY nameRu`
+			`SELECT g.id, g.nameEn, g.nameRu, g.challengesEn, g.challengesRu, g.layerIds, g.count,
+				EXISTS (SELECT 1 FROM ${TABLE_NAME_ITEM_GROUP_ITEMS} gi JOIN ${TABLE_NAME_ITEMS} i ON i.id = gi.itemId
+					WHERE gi.groupId = g.id AND i.category = 'creature') AS creatures
+			FROM ${TABLE_NAME_ITEM_GROUPS} g ORDER BY g.nameRu`
 		).all().map(g => ({
-			id: g.id, nameEn: g.nameEn, nameRu: g.nameRu, count: g.count,
+			id: g.id, nameEn: g.nameEn, nameRu: g.nameRu, count: g.count, creatures: g.creatures === 1,
 			challengesEn: g.challengesEn ? g.challengesEn.split("\n") : [],
 			challengesRu: g.challengesRu ? g.challengesRu.split("\n") : [],
 			layers: g.layerIds ? g.layerIds.split(",") : [],
