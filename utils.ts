@@ -50,6 +50,8 @@ export interface ListQuery {
 	/** true: PTS-only items, false: items already on Live, undefined: both. */
 	isPTS?: boolean;
 	hasSupport: boolean;
+	/** Only items in the current Atomic Shop catalog. */
+	onSale: boolean;
 }
 
 /** Reads the paging, filter and sorting params shared by the list endpoints. */
@@ -68,6 +70,7 @@ export function parseListQuery(
 		order: validSortOrders.includes(query.sort_order ?? "") ? query.sort_order! : validSortOrders[0] ?? "",
 		isPTS: isTrue(query.is_pts) ? true : (query.is_pts === "0" || query.is_pts === "false") ? false : undefined,
 		hasSupport: isTrue(query.has_support),
+		onSale: isTrue(query.on_sale),
 	};
 }
 

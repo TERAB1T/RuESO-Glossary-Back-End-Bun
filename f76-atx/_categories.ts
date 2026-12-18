@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite";
 import { getDb } from "../db";
 import { DB_PATH, TABLE_NAME_ITEMS, TABLE_NAME_CATEGORIES, TABLE_NAME_SUBCATEGORIES, LIST_COLUMNS } from "./constants";
 import { queryItemPage } from "../itemList";
+import { getOnSaleFormIds, withOffers } from "./_prices";
 
 import type {
 	Category,
@@ -49,7 +50,8 @@ export class Categories {
 		filter: string,
 		order: string,
 		isPTS?: boolean,
-		hasSupport?: boolean
+		hasSupport?: boolean,
+		onSale?: boolean
 	): Promise<CategoryItemsResponse | null> {
 		const category = this.#db.query<Category, [string]>(
 			`SELECT * FROM ${TABLE_NAME_CATEGORIES} WHERE formId = ?`
@@ -62,10 +64,11 @@ export class Categories {
 			conditions: [['i.categoryFormId = ?', categoryFormId]],
 			filter,
 			isPTS,
-			hasSupport
+			hasSupport,
+			formIds: onSale ? getOnSaleFormIds() : undefined
 		}, order, page, pageSize);
 
-		return { category, items, pagination };
+		return { category, items: withOffers(items), pagination };
 	}
 
 	async getSubcategoryItems(
@@ -75,7 +78,8 @@ export class Categories {
 		filter: string,
 		order: string,
 		isPTS?: boolean,
-		hasSupport?: boolean
+		hasSupport?: boolean,
+		onSale?: boolean
 	): Promise<SubcategoryItemsResponse | null> {
 		// Get subcategory
 		const subcategory = this.#db.query<Subcategory, [string]>(
@@ -89,9 +93,10 @@ export class Categories {
 			conditions: [['i.subcategoryFormId = ?', subcategoryFormId]],
 			filter,
 			isPTS,
-			hasSupport
+			hasSupport,
+			formIds: onSale ? getOnSaleFormIds() : undefined
 		}, order, page, pageSize);
 
-		return { subcategory, items, pagination };
+		return { subcategory, items: withOffers(items), pagination };
 	}
 }

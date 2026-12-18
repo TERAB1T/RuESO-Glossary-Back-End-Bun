@@ -50,6 +50,49 @@ export interface CampUnlockedItem {
 	subcategory: Pick<CampSubcategory, 'formId' | 'nameEn' | 'nameRu' | 'slug'> | null;
 }
 
+/** A position of the current Atomic Shop catalog ("on sale now"). */
+export interface ShopOffer {
+	regular: number;
+	sale: number | null;
+	saleUntil: string | null;
+	fo1: boolean;
+	lto: boolean;
+	isNew: boolean;
+	newUntil: string | null;
+}
+
+/** The item's regular price over its whole history. */
+export interface ItemPrice {
+	regular: number;
+	reliable: boolean;
+	sourceKind: 'official' | 'news' | 'competitor';
+	firstSeen: string;
+	lastSeen: string;
+}
+
+/** A bundle item; formId is null when the item was not recognized, nameEn then holds the raw name. */
+export interface BundleItem {
+	formId: string | null;
+	nameEn: string | null;
+	nameRu: string | null;
+	mainImage: string | null;
+	slug: string | null;
+}
+
+export interface ItemBundle {
+	nameEn: string;
+	nameRu: string | null;
+	regular: number;
+	reliable: boolean;
+	lastSeen: string;
+	offer: ShopOffer | null;
+	items: BundleItem[];
+}
+
+export interface PricesUpdated {
+	lastModified: string | null;
+}
+
 export interface Item {
 	formId: string;
 	editorId: string;
@@ -85,31 +128,31 @@ export interface PaginationInfo {
 
 export interface CategoryItemsResponse {
 	category: Category;
-	items: Item[];
+	items: ListItem[];
 	pagination: PaginationInfo;
 }
 
 export interface SubcategoryItemsResponse {
 	subcategory: Subcategory;
-	items: Item[];
+	items: ListItem[];
 	pagination: PaginationInfo;
 }
 
 export interface AcquisitionTypeItemsResponse {
 	type: string;
-	items: Item[];
+	items: ListItem[];
 	pagination: PaginationInfo;
 }
 
 export interface AcquisitionSourceItemsResponse {
 	acquisitionSource: AcquisitionSource;
-	items: Item[];
+	items: ListItem[];
 	categories: Pick<Category, 'formId' | 'nameRu'>[];
 	pagination: PaginationInfo;
 }
 
 export interface ItemsResponse {
-	items: Item[];
+	items: ListItem[];
 	pagination: PaginationInfo;
 }
 
@@ -118,4 +161,9 @@ export interface ItemWithRelations extends Omit<Item, 'campUnlockedItems'> {
 	subcategory: Pick<Subcategory, 'formId' | 'nameEn' | 'nameRu' | 'slug'> | null;
 	acquisitionSource: Pick<AcquisitionSource, 'type' | 'number' | 'nameRu' | 'slug'> | null;
 	campUnlockedItems: CampUnlockedItem[] | null;
+	offer: ShopOffer | null;
+	price: ItemPrice | null;
+	bundles: ItemBundle[];
 }
+
+export type ListItem = Item & { offer: ShopOffer | null };

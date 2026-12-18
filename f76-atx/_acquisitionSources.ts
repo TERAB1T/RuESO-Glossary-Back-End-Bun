@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite";
 import { getDb } from "../db";
 import { DB_PATH, TABLE_NAME_ITEMS, TABLE_NAME_CATEGORIES, TABLE_NAME_ACQUISITION_SOURCES, GROUPED_ACQUISITION_TYPES, LIST_COLUMNS } from "./constants";
 import { buildItemListQuery, getItemOrderClause, queryItemPage } from "../itemList";
+import { getOnSaleFormIds, withOffers } from "./_prices";
 
 import type {
 	AcquisitionSource,
@@ -43,17 +44,19 @@ export class AcquisitionSources {
 		filter: string,
 		order: string,
 		isPTS?: boolean,
-		hasSupport?: boolean
+		hasSupport?: boolean,
+		onSale?: boolean
 	): Promise<AcquisitionTypeItemsResponse | null> {
 		const { items, pagination } = queryItemPage<Item>(this.#db, LIST_COLUMNS, {
 			table: TABLE_NAME_ITEMS,
 			conditions: [['i.acquisitionSourceType = ?', type]],
 			filter,
 			isPTS,
-			hasSupport
+			hasSupport,
+			formIds: onSale ? getOnSaleFormIds() : undefined
 		}, order, page, pageSize);
 
-		return { type, items, pagination };
+		return { type, items: withOffers(items), pagination };
 	}
 
 	async getSourceItems(
@@ -64,7 +67,8 @@ export class AcquisitionSources {
 		filter: string,
 		order: string,
 		isPTS?: boolean,
-		hasSupport?: boolean
+		hasSupport?: boolean,
+		onSale?: boolean
 	): Promise<AcquisitionSourceItemsResponse | null> {
 		const acquisitionSource = this.#db.query<AcquisitionSource, [string, number]>(
 			`SELECT * FROM ${TABLE_NAME_ACQUISITION_SOURCES} WHERE type = ? AND number = ?`
@@ -77,7 +81,8 @@ export class AcquisitionSources {
 			conditions: [['i.acquisitionSourceType = ?', type], ['i.acquisitionSourceNumber = ?', number]] as [string, string | number][],
 			filter,
 			isPTS,
-			hasSupport
+			hasSupport,
+			formIds: onSale ? getOnSaleFormIds() : undefined
 		};
 
 		// Seasons are small enough to show on a single page, grouped under category headers
@@ -108,7 +113,7 @@ export class AcquisitionSources {
 
 			return {
 				acquisitionSource,
-				items,
+				items: withOffers(items),
 				categories,
 				pagination: {
 					page: 1,
@@ -121,6 +126,6 @@ export class AcquisitionSources {
 
 		const { items, pagination } = queryItemPage<Item>(this.#db, LIST_COLUMNS, listOptions, order, page, pageSize);
 
-		return { acquisitionSource, items, categories: [], pagination };
+		return { acquisitionSource, items: withOffers(items), categories: [], pagination };
 	}
 }

@@ -11,6 +11,7 @@ import { Books } from "./library/_books";
 import { Categories as F76AtxCategories } from "./f76-atx/_categories";
 import { Items as F76AtxItems } from "./f76-atx/_items";
 import { AcquisitionSources as F76AtxAcquisitionSources } from "./f76-atx/_acquisitionSources";
+import { getPricesUpdated as getF76AtxPricesUpdated } from "./f76-atx/_prices";
 
 import { Crates as EsoCrownCrates } from "./eso-crown-crates/_crates";
 
@@ -77,6 +78,7 @@ const app = new Elysia()
 			library: { lastModified: library },
 			esoCrownCrates: { lastModified: esoCrownCrates },
 			f76AtomicShop: { lastModified: f76AtomicShop },
+			f76AtomicShopPrices: getF76AtxPricesUpdated(),
 			f76Camp: { lastModified: f76Camp },
 			f76Map: { lastModified: f76Map },
 			glossary: { tes: glossaryTes, fallout: glossaryFallout },
@@ -170,16 +172,16 @@ const app = new Elysia()
 	.get("/f76/atomicshop/categories/:category_form_id", async ({ params, query, set }) => {
 		if (!isHex(params.category_form_id)) return notFound(set);
 
-		const { page, pageSize, filter, order, isPTS, hasSupport } = atxListQuery(query);
-		const result = await new F76AtxCategories().getCategoryItems(params.category_form_id, page, pageSize, filter, order, isPTS, hasSupport);
+		const { page, pageSize, filter, order, isPTS, hasSupport, onSale } = atxListQuery(query);
+		const result = await new F76AtxCategories().getCategoryItems(params.category_form_id, page, pageSize, filter, order, isPTS, hasSupport, onSale);
 		return result ?? notFound(set);
 	})
 
 	.get("/f76/atomicshop/subcategories/:subcategory_form_id", async ({ params, query, set }) => {
 		if (!isHex(params.subcategory_form_id)) return notFound(set);
 
-		const { page, pageSize, filter, order, isPTS, hasSupport } = atxListQuery(query);
-		const result = await new F76AtxCategories().getSubcategoryItems(params.subcategory_form_id, page, pageSize, filter, order, isPTS, hasSupport);
+		const { page, pageSize, filter, order, isPTS, hasSupport, onSale } = atxListQuery(query);
+		const result = await new F76AtxCategories().getSubcategoryItems(params.subcategory_form_id, page, pageSize, filter, order, isPTS, hasSupport, onSale);
 		return result ?? notFound(set);
 	})
 
@@ -190,22 +192,22 @@ const app = new Elysia()
 	.get("/f76/atomicshop/acquisition/:type", async ({ params, query, set }) => {
 		if (!F76ATX_VALID_ACQUISITION_TYPES.includes(params.type)) return notFound(set);
 
-		const { page, pageSize, filter, order, isPTS, hasSupport } = atxListQuery(query);
-		const result = await new F76AtxAcquisitionSources().getTypeItems(params.type, page, pageSize, filter, order, isPTS, hasSupport);
+		const { page, pageSize, filter, order, isPTS, hasSupport, onSale } = atxListQuery(query);
+		const result = await new F76AtxAcquisitionSources().getTypeItems(params.type, page, pageSize, filter, order, isPTS, hasSupport, onSale);
 		return result ?? notFound(set);
 	})
 
 	.get("/f76/atomicshop/acquisition/:type/:number", async ({ params, query, set }) => {
 		if (!F76ATX_VALID_ACQUISITION_TYPES.includes(params.type) || !isInteger(params.number)) return notFound(set);
 
-		const { page, pageSize, filter, order, isPTS, hasSupport } = atxListQuery(query);
-		const result = await new F76AtxAcquisitionSources().getSourceItems(params.type, parseInt(params.number), page, pageSize, filter, order, isPTS, hasSupport);
+		const { page, pageSize, filter, order, isPTS, hasSupport, onSale } = atxListQuery(query);
+		const result = await new F76AtxAcquisitionSources().getSourceItems(params.type, parseInt(params.number), page, pageSize, filter, order, isPTS, hasSupport, onSale);
 		return result ?? notFound(set);
 	})
 
 	.get('/f76/atomicshop/items', async ({ query }) => {
-		const { page, pageSize, filter, order, isPTS, hasSupport } = atxListQuery(query);
-		return await new F76AtxItems().getItems(page, pageSize, filter, order, isPTS, hasSupport);
+		const { page, pageSize, filter, order, isPTS, hasSupport, onSale } = atxListQuery(query);
+		return await new F76AtxItems().getItems(page, pageSize, filter, order, isPTS, hasSupport, onSale);
 	})
 
 	.get('/f76/atomicshop/items/:item_form_id', async ({ params, set }) => {

@@ -22,6 +22,8 @@ export interface ItemListOptions {
 	filter: string;
 	isPTS?: boolean;
 	hasSupport?: boolean;
+	/** Only these items. */
+	formIds?: string[];
 }
 
 export interface ItemListQuery {
@@ -31,7 +33,7 @@ export interface ItemListQuery {
 	params: (string | number)[];
 }
 
-export function buildItemListQuery({ table, conditions = [], filter, isPTS, hasSupport }: ItemListOptions): ItemListQuery {
+export function buildItemListQuery({ table, conditions = [], filter, isPTS, hasSupport, formIds }: ItemListOptions): ItemListQuery {
 	const where: string[] = [];
 	const params: (string | number)[] = [];
 
@@ -53,6 +55,11 @@ export function buildItemListQuery({ table, conditions = [], filter, isPTS, hasS
 
 	if (hasSupport === true) {
 		where.push("(i.supportItem IS NOT NULL OR i.supportBundles IS NOT NULL)");
+	}
+
+	if (formIds) {
+		where.push(formIds.length ? `i.formId IN (${formIds.map(() => "?").join(",")})` : "0");
+		params.push(...formIds);
 	}
 
 	return {

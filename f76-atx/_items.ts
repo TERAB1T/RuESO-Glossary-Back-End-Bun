@@ -8,6 +8,7 @@ import {
 	TABLE_NAME_SUBCATEGORIES as CAMP_TABLE_NAME_SUBCATEGORIES
 } from "../f76-camp/constants";
 import { queryItemPage } from "../itemList";
+import { getItemShopData, getOnSaleFormIds, withOffers } from "./_prices";
 
 import type {
 	Category,
@@ -48,16 +49,18 @@ export class Items {
 		filter: string,
 		order: string,
 		isPTS?: boolean,
-		hasSupport?: boolean
+		hasSupport?: boolean,
+		onSale?: boolean
 	): Promise<ItemsResponse | null> {
 		const { items, pagination } = queryItemPage<Item>(this.#db, LIST_COLUMNS, {
 			table: TABLE_NAME_ITEMS,
 			filter,
 			isPTS,
-			hasSupport
+			hasSupport,
+			formIds: onSale ? getOnSaleFormIds() : undefined
 		}, order, page, pageSize);
 
-		return { items, pagination };
+		return { items: withOffers(items), pagination };
 	}
 
 	async getItem(itemFormId: string): Promise<ItemWithRelations | null> {
@@ -93,7 +96,8 @@ export class Items {
 			category: category || null,
 			subcategory: subcategory || null,
 			acquisitionSource: acquisitionSource || null,
-			campUnlockedItems: this.#resolveCampUnlockedItems(item.campUnlockedItems)
+			campUnlockedItems: this.#resolveCampUnlockedItems(item.campUnlockedItems),
+			...getItemShopData(item.formId)
 		};
 	}
 

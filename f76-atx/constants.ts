@@ -1,4 +1,5 @@
 export const DB_PATH = './db/f76_atx.db';
+export const PRICES_DB_PATH = './db/f76_atx_prices.db';
 
 export const TABLE_NAME_ITEMS = 'items';
 export const TABLE_NAME_CATEGORIES = 'categories';
